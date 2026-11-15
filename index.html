@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  ฉลากยาตู้ฉุกเฉิน ER
+  ฉลากยาล้อฉุกเฉิน ER
   ลิขสิทธิ์ © 2569 (2026) ภญ.ธมลวรรณ จันทร์แก้ว สงวนลิขสิทธิ์
   Copyright © 2026 Tamonwan Chankaew. All rights reserved.
   Designed & Developed by ภญ.ธมลวรรณ จันทร์แก้ว
@@ -15,7 +15,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="author" content="ภญ.ธมลวรรณ จันทร์แก้ว (Tamonwan Chankaew)">
 <meta name="copyright" content="© 2026 Tamonwan Chankaew">
-<title>ฉลากยาตู้ฉุกเฉิน ER</title>
+<title>ฉลากยาล้อฉุกเฉิน ER</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap">
 <style>
@@ -62,6 +62,10 @@ table.drugs tr.on:hover td { background: color-mix(in srgb, var(--primary-soft) 
 .stepper button:disabled { opacity: .35; cursor: default; border-color: var(--line); }
 .stepper .qty-val { min-width: 30px; text-align: center; font-weight: 700; font-size: 1.05rem; color: var(--muted); }
 table.drugs tr.on .stepper .qty-val { color: var(--primary); }
+.exp-cell { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.exp-cell input[type=checkbox] { width: 18px; height: 18px; cursor: pointer; margin: 0; }
+.exp-cell input[type=date] { font-size: .85rem; padding: 3px 5px; }
+.exp-cell input[type=date]:disabled { opacity: .35; }
 .drug-name { font-weight: 600; }
 .drug-sub { color: var(--muted); font-size: .8rem; }
 
@@ -142,7 +146,7 @@ table.admin select { font-size: .85rem; padding: 3px 4px; }
 <body>
 
 <div class="top-bar">
-    <h1>ฉลากยาตู้ฉุกเฉิน ER</h1>
+    <h1>ฉลากยาล้อฉุกเฉิน ER</h1>
     <button id="btn-print" class="primary" disabled>พิมพ์ฉลาก <span id="print-count"></span><span class="kbd">Ctrl+Enter</span></button>
     <button id="btn-reprint">พิมพ์ซ้ำครั้งล่าสุด</button>
     <button id="btn-clear">ล้างค่า<span class="kbd">Esc</span></button>
@@ -158,7 +162,7 @@ table.admin select { font-size: .85rem; padding: 3px 4px; }
             <span class="hint">กด + ทีละ 1 ใบต่อผู้ป่วย 1 ราย</span>
         </div>
         <table class="drugs">
-            <thead><tr><th>ยา</th><th class="num">บรรจุ</th><th class="num">พิมพ์ (ใบ)</th></tr></thead>
+            <thead><tr><th>ยา</th><th class="num">บรรจุ</th><th class="num">Exp</th><th class="num">พิมพ์ (ใบ)</th></tr></thead>
             <tbody id="drug-rows"></tbody>
         </table>
     </div>
@@ -242,7 +246,7 @@ table.admin select { font-size: .85rem; padding: 3px 4px; }
 </footer>
 
 <dialog class="pl-about" id="pl-about" aria-labelledby="pl-about-title">
-    <h2 id="pl-about-title">ฉลากยาตู้ฉุกเฉิน ER</h2>
+    <h2 id="pl-about-title">ฉลากยาล้อฉุกเฉิน ER</h2>
     <p class="pl-small">เวอร์ชัน 1.0</p>
     <p>พัฒนาโดย <strong>ภญ.ธมลวรรณ จันทร์แก้ว</strong><br>
        ติดต่อ: <a href="mailto:tamonwanchankaew@gmail.com">tamonwanchankaew@gmail.com</a><br>
@@ -260,10 +264,10 @@ table.admin select { font-size: .85rem; padding: 3px 4px; }
 <script>
 /* Credit line for printouts and exported files. Use PL_CREDIT.line in every export. */
 const PL_CREDIT = Object.freeze({
-    program: 'ฉลากยาตู้ฉุกเฉิน ER',
+    program: 'ฉลากยาล้อฉุกเฉิน ER',
     version: '1.0',
     developer: 'ภญ.ธมลวรรณ จันทร์แก้ว (Tamonwan Chankaew)',
-    line: 'ฉลากยาตู้ฉุกเฉิน ER · Designed & Developed by ภญ.ธมลวรรณ จันทร์แก้ว · © 2569 (2026) สงวนลิขสิทธิ์'
+    line: 'ฉลากยาล้อฉุกเฉิน ER · Designed & Developed by ภญ.ธมลวรรณ จันทร์แก้ว · © 2569 (2026) สงวนลิขสิทธิ์'
 });
 (function () {
     const dlg = document.getElementById('pl-about');
@@ -312,6 +316,8 @@ let settings = { ...DEFAULT_SETTINGS, ...load(LS.settings, {}) };
 let list = { updated: '', drugs: [] };   // { updated, drugs }
 let listSource = '';
 const qty  = {};   // id -> labels to print
+const expOn   = {};   // id -> true/false, overrides the admin default (d.exp)
+const expDate = {};   // id -> 'YYYY-MM-DD' the user picked; otherwise one year from today
 
 /* ── Utility ─────────────────────────────────────────────────────────── */
 const $ = sel => document.querySelector(sel);
@@ -329,6 +335,18 @@ function thaiDateTime(d = new Date()) {
     const mm = String(d.getMinutes()).padStart(2, '0');
     return `${d.getDate()} ${THAI_MONTHS[d.getMonth()]} ${yy}   ${d.getHours()}:${mm} น.`;
 }
+function isoLocal(d) {   // local date, not UTC: toISOString() is a day behind before 07:00 in Thailand
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function oneYearFromToday() { const d = new Date(); d.setFullYear(d.getFullYear() + 1); return isoLocal(d); }
+function thaiDate(iso) {   // '2027-11-15' -> '15 พ.ย. 70'
+    const [y, m, day] = iso.split('-').map(Number);
+    return `${day} ${THAI_MONTHS[m - 1]} ${String(y + 543).slice(-2)}`;
+}
+// Exp is offered for oral tablets and capsules only
+function canExp(d) { return (GROUPS[d.group] || GROUPS.tablet).sec === 'solid'; }
+function expChecked(d) { return canExp(d) && (expOn[d.id] ?? !!d.exp); }
+function expFor(d) { return expChecked(d) ? (expDate[d.id] || oneYearFromToday()) : ''; }
 function activeDrugs() { return list.drugs.filter(d => d.active !== false); }
 function drugById(id) { return list.drugs.find(d => d.id === id); }
 function download(filename, text, type) {
@@ -373,7 +391,7 @@ function applySettings() {
 }
 
 /* ── Label markup ────────────────────────────────────────────────────── */
-function labelHTML(d, stamp) {
+function labelHTML(d, stamp, exp = expFor(d)) {
     const g = GROUPS[d.group] || GROUPS.tablet;
     const warns = [...g.fixed, d.warn1, d.warn2].filter(Boolean);
     return `<div class="label">
@@ -382,7 +400,7 @@ function labelHTML(d, stamp) {
         <div class="l-drug"><span>${esc(d.name)} ${esc(d.unit)}</span><span class="pack"># ${esc(d.pack)}</span></div>
         <div class="l-dir">${g.dir.map(line => `<div>${esc(line)}</div>`).join('')}</div>
         <div class="l-fixed">${warns.map(w => `<div class="w">${esc(w)}</div>`).join('')}${d.indication ? `<div>${esc(d.indication)}</div>` : ''}</div>
-        <div class="l-foot"><span>${esc(settings.dept)}</span>${d.exp ? '<span>Exp ..................</span>' : ''}<span>${esc(stamp)}</span></div>
+        <div class="l-foot"><span>${esc(settings.dept)}</span>${exp ? `<span><b>Exp ${esc(thaiDate(exp))}</b></span>` : ''}<span>${esc(stamp)}</span></div>
     </div>`;
 }
 function stockPreviewHTML(d, stamp) {
@@ -397,16 +415,20 @@ function renderRows() {
         const drugs = activeDrugs().filter(d => (GROUPS[d.group] || GROUPS.tablet).sec === sec)
             .filter(d => !q || d.name.toLowerCase().includes(q) || d.id.toLowerCase().includes(q));
         if (!drugs.length) continue;
-        rows.push(`<tr class="section"><td colspan="3">${esc(title)}</td></tr>`);
+        rows.push(`<tr class="section"><td colspan="4">${esc(title)}</td></tr>`);
         for (const d of drugs) {
             rows.push(`<tr data-id="${esc(d.id)}" class="${qty[d.id] > 0 ? 'on' : ''}">
-                <td><div class="drug-name">${esc(d.name)}</div><div class="drug-sub">${esc((GROUPS[d.group] || GROUPS.tablet).name)}${d.exp ? ' · มี Exp' : ''}</div></td>
+                <td><div class="drug-name">${esc(d.name)}</div><div class="drug-sub">${esc((GROUPS[d.group] || GROUPS.tablet).name)}</div></td>
                 <td class="num"># ${esc(d.pack)}</td>
+                <td class="num">${canExp(d) ? `<span class="exp-cell">
+                    <input type="checkbox" data-exp title="พิมพ์ Exp บนฉลาก"${expChecked(d) ? ' checked' : ''}>
+                    <input type="date" data-exp-date value="${expDate[d.id] || oneYearFromToday()}"${expChecked(d) ? '' : ' disabled'}>
+                </span>` : ''}</td>
                 <td class="num">${stepperHTML(d)}</td>
             </tr>`);
         }
     }
-    $('#drug-rows').innerHTML = rows.join('') || '<tr><td colspan="3" class="empty">ไม่พบยา</td></tr>';
+    $('#drug-rows').innerHTML = rows.join('') || '<tr><td colspan="4" class="empty">ไม่พบยา</td></tr>';
     document.querySelectorAll('#drug-rows tr[data-id]').forEach(tr => syncStepper(tr, drugById(tr.dataset.id)));
 }
 
@@ -462,13 +484,13 @@ function fitPreviews() {
 }
 
 /* ── Printing ────────────────────────────────────────────────────────── */
-function printJob(items) {   // items: [{ id, n }]
+function printJob(items) {   // items: [{ id, n, exp }]; exp '' = no Exp line
     const stamp = thaiDateTime();
     const html = [];
-    for (const { id, n } of items) {
+    for (const { id, n, exp } of items) {
         const d = drugById(id);
         if (!d) continue;
-        for (let i = 0; i < n; i++) html.push(labelHTML(d, stamp));
+        for (let i = 0; i < n; i++) html.push(labelHTML(d, stamp, exp ?? expFor(d)));
     }
     if (!html.length) return false;
     $('#print-area').innerHTML = html.join('');
@@ -477,7 +499,7 @@ function printJob(items) {   // items: [{ id, n }]
     return true;
 }
 function handlePrint() {
-    const items = activeDrugs().filter(d => qty[d.id] > 0).map(d => ({ id: d.id, n: qty[d.id] }));
+    const items = activeDrugs().filter(d => qty[d.id] > 0).map(d => ({ id: d.id, n: qty[d.id], exp: expFor(d) }));
     if (!items.length) { showToast('ยังไม่ได้เลือกยา'); return; }
     if (printJob(items)) {
         store(LS.last, items);
@@ -491,7 +513,7 @@ function reprintLast() {
     if (printJob(items)) { addLog(items, true); showToast('พิมพ์ซ้ำแล้ว'); }
 }
 function clearAll() {
-    for (const k of Object.keys(qty)) delete qty[k];
+    for (const m of [qty, expOn, expDate]) for (const k of Object.keys(m)) delete m[k];
     renderRows(); renderPreview();
     showToast('ล้างค่าแล้ว');
 }
@@ -502,7 +524,7 @@ function addLog(items, reprint = false) {
     log.unshift({
         time: new Date().toISOString(),
         reprint,
-        items: items.map(({ id, n }) => ({ name: (drugById(id) || { name: id }).name, n })),
+        items: items.map(({ id, n, exp }) => ({ name: (drugById(id) || { name: id }).name, n, exp: exp || '' })),
     });
     store(LS.log, log.slice(0, 2000));
 }
@@ -512,15 +534,15 @@ function renderLog() {
         <tr><th>วันเวลา</th><th>รายการ</th><th>รวม (ใบ)</th></tr>
         ${log.map(e => `<tr>
             <td>${esc(new Date(e.time).toLocaleString('th-TH'))}${e.reprint ? '<br><span class="hint">พิมพ์ซ้ำ</span>' : ''}</td>
-            <td>${e.items.map(i => `${esc(i.name)} × ${i.n}`).join('<br>')}</td>
+            <td>${e.items.map(i => `${esc(i.name)} × ${i.n}${i.exp ? ` <span class="hint">(Exp ${esc(thaiDate(i.exp))})</span>` : ''}`).join('<br>')}</td>
             <td>${e.items.reduce((s, i) => s + i.n, 0)}</td></tr>`).join('')}
     </table>` : '<div class="empty">ยังไม่มีบันทึก</div>';
 }
 function exportLogCSV() {
     const log = load(LS.log, []);
-    const lines = ['datetime,drug,labels,reprint'];
+    const lines = ['datetime,drug,labels,exp,reprint'];
     for (const e of log) for (const i of e.items) {
-        lines.push([e.time, '"' + i.name.replace(/"/g, '""') + '"', i.n, e.reprint ? 'yes' : ''].join(','));
+        lines.push([e.time, '"' + i.name.replace(/"/g, '""') + '"', i.n, i.exp || '', e.reprint ? 'yes' : ''].join(','));
     }
     lines.push('', '"' + PL_CREDIT.line + '"');
     download('er-cart-print-log.csv', '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
@@ -568,7 +590,7 @@ function groupOptions(sel) {
     return Object.entries(GROUPS).map(([k, g]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(g.name)}</option>`).join('');
 }
 function renderAdminTable() {
-    $('#admin-table').innerHTML = `<tr><th>#</th><th>ชื่อยาบนฉลาก</th><th>หน่วย</th><th># บรรจุ</th><th>มีในตู้สูงสุด</th><th>กลุ่มฉลาก</th><th>คำเตือน 1</th><th>คำเตือน 2</th><th>ข้อบ่งใช้</th><th>Exp</th><th>ใช้งาน</th><th></th></tr>` +
+    $('#admin-table').innerHTML = `<tr><th>#</th><th>ชื่อยาบนฉลาก</th><th>หน่วย</th><th># บรรจุ</th><th>มีในล้อสูงสุด</th><th>กลุ่มฉลาก</th><th>คำเตือน 1</th><th>คำเตือน 2</th><th>ข้อบ่งใช้</th><th title="ยาเม็ด/แคปซูลที่ติ๊กไว้ จะติ๊ก Exp ให้ก่อนในหน้าหลัก (ผู้ใช้เปลี่ยนเองได้)">ติ๊ก Exp ไว้ก่อน</th><th>ใช้งาน</th><th></th></tr>` +
         draft.map((d, i) => `<tr data-i="${i}">
             <td>${i + 1}</td>
             <td><input type="text" class="w-name" data-f="name" value="${esc(d.name)}"></td>
@@ -611,7 +633,7 @@ function saveSettings() {
     showToast('บันทึกการตั้งค่าแล้ว');
 }
 function exportList() {
-    const header = '/* รายการยาตู้ฉุกเฉิน ER — ไฟล์นี้คือข้อมูลสำรอง (backup) ของรายการยา\n' +
+    const header = '/* รายการยาล้อฉุกเฉิน ER — ไฟล์นี้คือข้อมูลสำรอง (backup) ของรายการยา\n' +
                    '   แก้ไขผ่านหน้า "ผู้ดูแล" ในโปรแกรม แล้วกด "ดาวน์โหลด cart-list.js" เพื่ออัปโหลดแทนไฟล์นี้บน GitHub\n' +
                    '   ' + PL_CREDIT.line + '\n' +
                    '   Copyright © 2026 Tamonwan Chankaew. All rights reserved. See LICENSE. */\n';
@@ -645,6 +667,21 @@ $('#drug-rows').addEventListener('click', e => {
     const tr = btn && btn.closest('tr[data-id]');
     if (!tr) return;
     setQty(tr.dataset.id, (qty[tr.dataset.id] || 0) + Number(btn.dataset.step));
+});
+$('#drug-rows').addEventListener('change', e => {
+    const tr = e.target.closest('tr[data-id]');
+    if (!tr) return;
+    const id = tr.dataset.id;
+    if (e.target.matches('[data-exp]')) {
+        expOn[id] = e.target.checked;
+        const dateInp = tr.querySelector('[data-exp-date]');
+        dateInp.disabled = !e.target.checked;
+        if (!expDate[id]) dateInp.value = oneYearFromToday();
+    } else if (e.target.matches('[data-exp-date]')) {
+        if (e.target.value) expDate[id] = e.target.value;
+        else { delete expDate[id]; e.target.value = oneYearFromToday(); }
+    } else return;
+    renderPreview();
 });
 $('#btn-print').addEventListener('click', handlePrint);
 $('#btn-reprint').addEventListener('click', reprintLast);
