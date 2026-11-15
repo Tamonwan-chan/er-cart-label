@@ -27,8 +27,8 @@
     --lbl-top: 0mm; --lbl-side: 6mm; --lbl-bottom: 10mm; --lbl-scale: 1; --lbl-rotate: 0deg; --lbl-shift: 0mm;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 15px; }
-button { font-family: var(--font); font-size: .95rem; cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--text); padding: 7px 12px; border-radius: 6px; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 17px; }
+button { font-family: var(--font); font-size: .95rem; cursor: pointer; border: 1px solid var(--line); background: var(--panel); color: var(--text); padding: 8px 14px; border-radius: 6px; }
 button:hover { border-color: var(--primary); }
 button.primary { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 600; }
 button.primary:disabled { background: #e0a3bb; border-color: #e0a3bb; cursor: not-allowed; }
@@ -47,7 +47,7 @@ input, select { font-family: var(--font); font-size: .95rem; padding: 5px 7px; b
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
 .search-row { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
 .search-row input { flex: 1; min-width: 200px; }
-.hint { color: var(--muted); font-size: .85rem; }
+.hint { color: var(--muted); font-size: .88rem; }
 
 table.drugs { width: 100%; border-collapse: collapse; }
 table.drugs th, table.drugs td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; }
@@ -58,14 +58,31 @@ table.drugs tr.on td { background: var(--primary-soft); }
 table.drugs tr[data-id]:hover td { background: #e9edf3; }
 table.drugs tr.on:hover td { background: color-mix(in srgb, var(--primary-soft) 80%, var(--primary)); }
 .stepper { display: inline-flex; align-items: center; gap: 4px; }
-.stepper button { width: 34px; height: 32px; padding: 0; font-size: 1.2rem; font-weight: 700; line-height: 1; }
+.stepper button { width: 42px; height: 40px; padding: 0; font-size: 1.4rem; font-weight: 700; line-height: 1; }
+.stepper button[data-step="1"] { border-color: var(--primary); color: var(--primary); }
+.stepper button[data-step="1"]:hover:not(:disabled) { background: var(--primary-soft); }
 .stepper button:disabled { opacity: .35; cursor: default; border-color: var(--line); }
 .stepper .qty-val { min-width: 30px; text-align: center; font-weight: 700; font-size: 1.05rem; color: var(--muted); }
 table.drugs tr.on .stepper .qty-val { color: var(--primary); }
-.exp-cell { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.exp-cell input[type=checkbox] { width: 18px; height: 18px; cursor: pointer; margin: 0; }
-.exp-cell input[type=date] { font-size: .85rem; padding: 3px 5px; }
-.exp-cell input[type=date]:disabled { opacity: .35; }
+/* Exp shows only once a drug is picked, and the date only once Exp is ticked */
+.exp-cell { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; min-width: 210px; justify-content: flex-start; }
+table.drugs tr:not(.on) .exp-cell { visibility: hidden; }
+.exp-cell label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-weight: 600; padding: 4px 2px; }
+.exp-cell input[type=checkbox] { width: 22px; height: 22px; cursor: pointer; margin: 0; accent-color: var(--primary); }
+.exp-cell input[type=date] { font-size: .9rem; padding: 4px 6px; }
+.exp-cell input[type=date]:disabled { display: none; }
+
+/* 1-2-3 guide above the list */
+.steps { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.steps div { flex: 1; min-width: 180px; background: #f7f8fa; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: .92rem; }
+.steps b { display: inline-block; width: 1.6em; height: 1.6em; line-height: 1.6em; text-align: center; border-radius: 50%; background: var(--primary); color: #fff; margin-right: 6px; }
+
+/* after printing */
+.done-card { border: 2px solid var(--ok); background: #eef7ef; border-radius: 8px; padding: 14px; }
+.done-card h3 { margin: 0 0 6px; color: var(--ok); font-size: 1.1rem; }
+.done-card p { margin: 6px 0; }
+.done-card .actions { margin-top: 10px; }
+.print-big { width: 100%; padding: 12px; font-size: 1.1rem; margin: 4px 0 8px; }
 .drug-name { font-weight: 600; }
 .drug-sub { color: var(--muted); font-size: .8rem; }
 
@@ -149,7 +166,7 @@ table.admin select { font-size: .85rem; padding: 3px 4px; }
     <h1>ฉลากยาล้อฉุกเฉิน ER</h1>
     <button id="btn-print" class="primary" disabled>พิมพ์ฉลาก <span id="print-count"></span><span class="kbd">Ctrl+Enter</span></button>
     <button id="btn-reprint">พิมพ์ซ้ำครั้งล่าสุด</button>
-    <button id="btn-clear">ล้างค่า<span class="kbd">Esc</span></button>
+    <button id="btn-clear">ล้างรายการ</button>
     <span class="spacer"></span>
     <button id="btn-log">บันทึกการพิมพ์</button>
     <button id="btn-admin">ผู้ดูแล</button>
@@ -157,9 +174,13 @@ table.admin select { font-size: .85rem; padding: 3px 4px; }
 
 <div class="app">
     <div class="panel">
+        <div class="steps">
+            <div><b>1</b>ดูใบสั่งยา กด <strong>+</strong> ที่ยา ผู้ป่วย 1 คน = กด 1 ครั้ง</div>
+            <div><b>2</b>ยาเม็ด/แคปซูล ติ๊ก <strong>Exp</strong> ถ้าต้องการวันหมดอายุ</div>
+            <div><b>3</b>ตรวจตัวอย่างด้านขวา แล้วกด <strong>พิมพ์ฉลาก</strong></div>
+        </div>
         <div class="search-row">
-            <input id="search" type="search" placeholder="ค้นหาชื่อยา..." autocomplete="off">
-            <span class="hint">กด + ทีละ 1 ใบต่อผู้ป่วย 1 ราย</span>
+            <input id="search" type="search" placeholder="ค้นหาชื่อยา เช่น para  (เจอยาตัวเดียว กด Enter = +1)" autocomplete="off">
         </div>
         <table class="drugs">
             <thead><tr><th>ยา</th><th class="num">บรรจุ</th><th class="num">Exp</th><th class="num">พิมพ์ (ใบ)</th></tr></thead>
@@ -169,6 +190,7 @@ table.admin select { font-size: .85rem; padding: 3px 4px; }
     <div class="panel preview-col">
         <div class="preview-head"><strong>ตัวอย่างฉลาก</strong><span class="hint" id="preview-total"></span></div>
         <div id="previews"></div>
+        <button id="btn-print-big" class="primary print-big" hidden>พิมพ์ฉลาก</button>
     </div>
 </div>
 
@@ -318,6 +340,7 @@ let listSource = '';
 const qty  = {};   // id -> labels to print
 const expOn   = {};   // id -> true/false, overrides the admin default (d.exp)
 const expDate = {};   // id -> 'YYYY-MM-DD' the user picked; otherwise one year from today
+let justPrinted = null;   // { items, time } of the last print in this session, for the done card
 
 /* ── Utility ─────────────────────────────────────────────────────────── */
 const $ = sel => document.querySelector(sel);
@@ -413,7 +436,8 @@ function renderRows() {
     const rows = [];
     for (const [sec, title] of SECTIONS) {
         const drugs = activeDrugs().filter(d => (GROUPS[d.group] || GROUPS.tablet).sec === sec)
-            .filter(d => !q || d.name.toLowerCase().includes(q) || d.id.toLowerCase().includes(q));
+            .filter(d => !q || d.name.toLowerCase().includes(q) || d.id.toLowerCase().includes(q))
+            .sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base', numeric: true }));   // A–Z within each section
         if (!drugs.length) continue;
         rows.push(`<tr class="section"><td colspan="4">${esc(title)}</td></tr>`);
         for (const d of drugs) {
@@ -421,8 +445,8 @@ function renderRows() {
                 <td><div class="drug-name">${esc(d.name)}</div><div class="drug-sub">${esc((GROUPS[d.group] || GROUPS.tablet).name)}</div></td>
                 <td class="num"># ${esc(d.pack)}</td>
                 <td class="num">${canExp(d) ? `<span class="exp-cell">
-                    <input type="checkbox" data-exp title="พิมพ์ Exp บนฉลาก"${expChecked(d) ? ' checked' : ''}>
-                    <input type="date" data-exp-date value="${expDate[d.id] || oneYearFromToday()}"${expChecked(d) ? '' : ' disabled'}>
+                    <label title="พิมพ์วันหมดอายุบนฉลาก"><input type="checkbox" data-exp${expChecked(d) ? ' checked' : ''}> Exp</label>
+                    <input type="date" data-exp-date title="กดเพื่อเปลี่ยนวันหมดอายุ" value="${expDate[d.id] || oneYearFromToday()}"${expChecked(d) ? '' : ' disabled'}>
                 </span>` : ''}</td>
                 <td class="num">${stepperHTML(d)}</td>
             </tr>`);
@@ -465,10 +489,13 @@ function renderPreview() {
     const total = items.reduce((s, d) => s + qty[d.id], 0);
     $('#previews').innerHTML = items.length
         ? items.map(d => `<div class="preview-item"><span class="badge">× ${qty[d.id]}</span>${stockPreviewHTML(d, stamp)}</div>`).join('')
-        : '<div class="empty">ยังไม่ได้เลือกยา<br>กด + ในช่อง "พิมพ์"</div>';
+        : justPrinted ? doneCardHTML()
+        : '<div class="empty">ยังไม่ได้เลือกยา<br>กด + ที่ยาในรายการด้านซ้าย</div>';
     $('#preview-total').textContent = total ? `${items.length} รายการ · ${total} ใบ` : '';
     $('#print-count').textContent = total ? `(${total})` : '';
     $('#btn-print').disabled = total === 0;
+    $('#btn-print-big').hidden = total === 0;
+    $('#btn-print-big').textContent = `พิมพ์ฉลาก ${total} ใบ`;
     fitPreviews();
 }
 function fitPreviews() {
@@ -504,7 +531,12 @@ function handlePrint() {
     if (printJob(items)) {
         store(LS.last, items);
         addLog(items);
-        showToast(`ส่งพิมพ์ ${items.reduce((s, i) => s + i.n, 0)} ใบ`);
+        // start the next cart from an empty list; the done card offers reprint / bring back
+        justPrinted = { items, time: new Date() };
+        resetSelection();
+        $('#search').value = '';
+        renderRows(); renderPreview();
+        window.scrollTo(0, 0);
     }
 }
 function reprintLast() {
@@ -512,10 +544,44 @@ function reprintLast() {
     if (!items || !items.length) { showToast('ยังไม่มีงานพิมพ์ครั้งก่อน'); return; }
     if (printJob(items)) { addLog(items, true); showToast('พิมพ์ซ้ำแล้ว'); }
 }
-function clearAll() {
-    for (const m of [qty, expOn, expDate]) for (const k of Object.keys(m)) delete m[k];
+// put the last printed list back on screen so it can be fixed and printed again
+function restoreLast() {
+    const items = load(LS.last, null);
+    if (!items || !items.length) { showToast('ยังไม่มีงานพิมพ์ครั้งก่อน'); return; }
+    resetSelection();
+    for (const { id, n, exp } of items) {
+        const d = drugById(id);
+        if (!d || d.active === false) continue;
+        qty[id] = n;
+        if (canExp(d)) { expOn[id] = !!exp; if (exp) expDate[id] = exp; }
+    }
+    justPrinted = null;
     renderRows(); renderPreview();
-    showToast('ล้างค่าแล้ว');
+    showToast('เรียกรายการเดิมกลับมาแล้ว แก้ไขแล้วกดพิมพ์ได้เลย');
+}
+function doneCardHTML() {
+    const { items, time } = justPrinted;
+    const total = items.reduce((s, i) => s + i.n, 0);
+    const hhmm = `${time.getHours()}:${String(time.getMinutes()).padStart(2, '0')}`;
+    return `<div class="done-card">
+        <h3>✓ ส่งพิมพ์แล้ว ${total} ใบ (${hhmm} น.)</h3>
+        <p>${items.map(i => `${esc((drugById(i.id) || { name: i.id }).name)} × ${i.n}${i.exp ? ` <span class="hint">(Exp ${esc(thaiDate(i.exp))})</span>` : ''}`).join('<br>')}</p>
+        <p class="hint">ล้างรายการให้แล้ว พร้อมสำหรับล้อถัดไป<br>ถ้ากดยกเลิก หรือฉลากไม่ออก ใช้ปุ่มด้านล่าง</p>
+        <div class="actions">
+            <button data-done="reprint">พิมพ์ซ้ำ</button>
+            <button data-done="restore">เรียกรายการกลับมาแก้ไข</button>
+        </div>
+    </div>`;
+}
+function resetSelection() {
+    for (const m of [qty, expOn, expDate]) for (const k of Object.keys(m)) delete m[k];
+}
+function clearAll() {
+    if (!Object.keys(qty).length) return;
+    if (!confirm('ล้างรายการยาที่เลือกไว้ทั้งหมด?')) return;
+    resetSelection();
+    renderRows(); renderPreview();
+    showToast('ล้างรายการแล้ว');
 }
 
 /* ── Print log (no patient data) ─────────────────────────────────────── */
@@ -740,12 +806,32 @@ $('#btn-reset-list').addEventListener('click', () => {
 
 document.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); if (!anyModalOpen()) handlePrint(); return; }
+    // Esc only closes windows; it never wipes the list (too easy to hit by accident)
     if (e.key === 'Escape') {
         const open = anyModalOpen();
-        if (open) closeModal(open); else clearAll();
+        if (open) closeModal(open);
     }
 });
 window.addEventListener('resize', fitPreviews);
+
+// search: Enter adds one label when exactly one drug matches, then selects the text for the next name
+$('#search').addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    const rows = document.querySelectorAll('#drug-rows tr[data-id]');
+    if (rows.length !== 1) { if (rows.length) showToast(`พบ ${rows.length} รายการ กด + ที่ยาที่ต้องการ`); return; }
+    const d = drugById(rows[0].dataset.id);
+    if ((qty[d.id] || 0) >= qtyMax(d)) { showToast(`${d.name} ครบจำนวนสูงสุดแล้ว`); return; }
+    setQty(d.id, (qty[d.id] || 0) + 1);
+    showToast(`${d.name} = ${qty[d.id]} ใบ`);
+    e.target.select();
+});
+$('#btn-print-big').addEventListener('click', handlePrint);
+$('#previews').addEventListener('click', e => {
+    const b = e.target.closest('[data-done]');
+    if (!b) return;
+    if (b.dataset.done === 'reprint') reprintLast(); else restoreLast();
+});
 
 loadList();
 applySettings();
