@@ -43,7 +43,11 @@ table.drugs th { font-size: .8rem; color: var(--muted); font-weight: 600; }
 table.drugs td.num, table.drugs th.num { text-align: center; }
 table.drugs tr.section td { background: #eef0f3; font-weight: 700; font-size: .9rem; }
 table.drugs tr.on td { background: var(--primary-soft); }
-table.drugs select[data-qty] { width: 64px; text-align: center; cursor: pointer; }
+.stepper { display: inline-flex; align-items: center; gap: 4px; }
+.stepper button { width: 34px; height: 32px; padding: 0; font-size: 1.2rem; font-weight: 700; line-height: 1; }
+.stepper button:disabled { opacity: .35; cursor: default; border-color: var(--line); }
+.stepper .qty-val { min-width: 30px; text-align: center; font-weight: 700; font-size: 1.05rem; color: var(--muted); }
+table.drugs tr.on .stepper .qty-val { color: var(--primary); }
 .drug-name { font-weight: 600; }
 .drug-sub { color: var(--muted); font-size: .8rem; }
 
@@ -127,7 +131,7 @@ table.admin select { font-size: .85rem; padding: 3px 4px; }
     <div class="panel">
         <div class="search-row">
             <input id="search" type="search" placeholder="ค้นหาชื่อยา..." autocomplete="off">
-            <span class="hint">ใส่จำนวนฉลากที่ต้องการพิมพ์ในช่อง "พิมพ์"</span>
+            <span class="hint">กด + ทีละ 1 ใบต่อผู้ป่วย 1 ราย</span>
         </div>
         <table class="drugs">
             <thead><tr><th>ยา</th><th class="num">บรรจุ</th><th class="num">พิมพ์ (ใบ)</th></tr></thead>
@@ -341,30 +345,38 @@ function renderRows() {
             rows.push(`<tr data-id="${esc(d.id)}" class="${qty[d.id] > 0 ? 'on' : ''}">
                 <td><div class="drug-name">${esc(d.name)}</div><div class="drug-sub">${esc((GROUPS[d.group] || GROUPS.tablet).name)}${d.exp ? ' · มี Exp' : ''}</div></td>
                 <td class="num"># ${esc(d.pack)}</td>
-                <td class="num"><select data-qty>${qtyOptions(d, qty[d.id])}</select></td>
+                <td class="num">${stepperHTML(d)}</td>
             </tr>`);
         }
     }
     $('#drug-rows').innerHTML = rows.join('') || '<tr><td colspan="3" class="empty">ไม่พบยา</td></tr>';
+    document.querySelectorAll('#drug-rows tr[data-id]').forEach(tr => syncStepper(tr, drugById(tr.dataset.id)));
 }
 
-// dropdown runs up to the most this drug the cart holds
-function qtyOptions(d, sel) {
-    const max = d.max > 0 ? d.max : 10;
-    let html = '<option value="">–</option>';
-    for (let n = 1; n <= max; n++) html += `<option value="${n}"${n === sel ? ' selected' : ''}>${n}</option>`;
-    return html;
+// − / + stepper, capped at the most this drug the cart holds
+function qtyMax(d) { return d.max > 0 ? d.max : 10; }
+function stepperHTML(d) {
+    return `<span class="stepper">
+        <button type="button" data-step="-1" aria-label="ลด">−</button>
+        <span class="qty-val" data-qty></span>
+        <button type="button" data-step="1" aria-label="เพิ่ม">+</button>
+    </span>`;
+}
+function syncStepper(tr, d) {
+    const n = qty[d.id] || 0;
+    tr.classList.toggle('on', n > 0);
+    tr.querySelector('[data-qty]').textContent = n || '–';
+    tr.querySelector('[data-step="-1"]').disabled = n === 0;
+    tr.querySelector('[data-step="1"]').disabled = n >= qtyMax(d);
 }
 
 function setQty(id, n) {
-    n = Math.max(0, Math.floor(Number(n) || 0));
+    const d = drugById(id);
+    if (!d) return;
+    n = Math.min(qtyMax(d), Math.max(0, Math.floor(Number(n) || 0)));
     if (n > 0) qty[id] = n; else delete qty[id];
     const tr = document.querySelector(`tr[data-id="${CSS.escape(id)}"]`);
-    if (tr) {
-        tr.classList.toggle('on', n > 0);
-        const inp = tr.querySelector('[data-qty]');
-        if (document.activeElement !== inp) inp.value = n || '';
-    }
+    if (tr) syncStepper(tr, d);
     renderPreview();
 }
 
@@ -374,7 +386,7 @@ function renderPreview() {
     const total = items.reduce((s, d) => s + qty[d.id], 0);
     $('#previews').innerHTML = items.length
         ? items.map(d => `<div class="preview-item"><span class="badge">× ${qty[d.id]}</span>${stockPreviewHTML(d, stamp)}</div>`).join('')
-        : '<div class="empty">ยังไม่ได้เลือกยา<br>ใส่จำนวนในช่อง "พิมพ์"</div>';
+        : '<div class="empty">ยังไม่ได้เลือกยา<br>กด + ในช่อง "พิมพ์"</div>';
     $('#preview-total').textContent = total ? `${items.length} รายการ · ${total} ใบ` : '';
     $('#print-count').textContent = total ? `(${total})` : '';
     $('#btn-print').disabled = total === 0;
@@ -568,10 +580,11 @@ function importList(file) {
 
 /* ── Wiring ──────────────────────────────────────────────────────────── */
 $('#search').addEventListener('input', renderRows);
-$('#drug-rows').addEventListener('input', e => {
-    const tr = e.target.closest('tr[data-id]');
+$('#drug-rows').addEventListener('click', e => {
+    const btn = e.target.closest('[data-step]');
+    const tr = btn && btn.closest('tr[data-id]');
     if (!tr) return;
-    if (e.target.matches('[data-qty]')) setQty(tr.dataset.id, e.target.value);
+    setQty(tr.dataset.id, (qty[tr.dataset.id] || 0) + Number(btn.dataset.step));
 });
 $('#btn-print').addEventListener('click', handlePrint);
 $('#btn-reprint').addEventListener('click', reprintLast);
