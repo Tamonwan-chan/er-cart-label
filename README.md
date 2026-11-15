@@ -16,7 +16,7 @@
 ## วิธีใช้
 
 1. เปิดหน้าเว็บ <https://tamonwan-chan.github.io/er-cart-label/> หรือดับเบิลคลิก `index.html`
-2. ใส่จำนวนฉลากที่ต้องการในช่อง "พิมพ์" ของแต่ละยา
+2. กด **+** ในช่อง "พิมพ์" ของแต่ละยา ทีละ 1 ใบต่อผู้ป่วย 1 ราย
 3. กด **พิมพ์ฉลาก** หรือ `Ctrl+Enter`
 
 ตั้งค่าเครื่องพิมพ์ (ครั้งแรก): Xprinter XP-DT427B, กระดาษ 90 × 60 มม., ขอบกระดาษ (Margins) = None, Scale 100%
@@ -33,3 +33,32 @@
 
 โปรแกรมไม่มีช่องกรอกชื่อผู้ป่วยหรือ HN และไม่เก็บข้อมูลผู้ป่วยใดๆ
 บันทึกการพิมพ์เก็บเฉพาะวันเวลา ชื่อยา และจำนวนฉลาก ไว้ในเบราว์เซอร์ของแต่ละเครื่อง
+
+## ลิขสิทธิ์และการอนุญาต (License)
+
+© 2569 (2026) ภญ.ธมลวรรณ จันทร์แก้ว สงวนลิขสิทธิ์
+พัฒนาโดย ภญ.ธมลวรรณ จันทร์แก้ว
+ติดต่อ: tamonwanchankaew@gmail.com
+กลุ่มงานเภสัชกรรม โรงพยาบาลสันกำแพง จังหวัดเชียงใหม่
+
+โปรแกรมนี้ไม่ใช่โอเพนซอร์ส การเห็นซอร์สโค้ดบน GitHub ไม่ถือเป็นการอนุญาตให้นำไปใช้
+หากต้องการใช้หรือดัดแปลง กรุณาขออนุญาตทางอีเมล tamonwanchankaew@gmail.com
+เงื่อนไขทั้งหมดอยู่ในไฟล์ [LICENSE](LICENSE)
+
+ผู้ที่ได้รับอนุญาตและนำไปใช้ นำเสนอ หรือพัฒนาต่อ ต้องระบุเครดิตว่า
+
+> พัฒนาต้นแบบโดย ภญ.ธมลวรรณ จันทร์แก้ว (Original prototype by Tamonwan Chankaew)
+
+ผลลัพธ์จากโปรแกรมต้องได้รับการตรวจสอบโดยผู้ประกอบวิชาชีพก่อนนำไปใช้กับผู้ป่วยทุกครั้ง
+
+---
+
+© 2026 Tamonwan Chankaew (ภญ.ธมลวรรณ จันทร์แก้ว). All rights reserved.
+Contact: tamonwanchankaew@gmail.com
+Pharmacy Department, Sankamphaeng Hospital, Chiang Mai, Thailand
+
+This is not open-source software. Being able to see the code on GitHub does not give
+permission to use it. To use or modify it, ask by email at tamonwanchankaew@gmail.com.
+Full terms are in [LICENSE](LICENSE). Anyone given permission must credit:
+"Original prototype by Tamonwan Chankaew (ภญ.ธมลวรรณ จันทร์แก้ว)".
+Results must be checked by a qualified professional before they are used for any patient.

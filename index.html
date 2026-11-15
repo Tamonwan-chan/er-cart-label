@@ -1,8 +1,20 @@
 <!DOCTYPE html>
+<!--
+  ฉลากยาตู้ฉุกเฉิน ER
+  ลิขสิทธิ์ © 2569 (2026) ภญ.ธมลวรรณ จันทร์แก้ว สงวนลิขสิทธิ์
+  Copyright © 2026 Tamonwan Chankaew. All rights reserved.
+  Designed & Developed by ภญ.ธมลวรรณ จันทร์แก้ว
+  ห้ามคัดลอก ดัดแปลง หรือนำไปใช้โดยไม่ได้รับอนุญาต ดูเงื่อนไขในไฟล์ LICENSE
+  No use, copying or modification without written permission. See LICENSE.
+  Contact: tamonwanchankaew@gmail.com
+  กลุ่มงานเภสัชกรรม โรงพยาบาลสันกำแพง จังหวัดเชียงใหม่
+-->
 <html lang="th">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="ภญ.ธมลวรรณ จันทร์แก้ว (Tamonwan Chankaew)">
+<meta name="copyright" content="© 2026 Tamonwan Chankaew">
 <title>ฉลากยาตู้ฉุกเฉิน ER</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap">
@@ -107,6 +119,16 @@ table.admin select { font-size: .85rem; padding: 3px 4px; }
 
 /* ── Print: only the labels, one per 90 x 60 mm page ── */
 @page { size: 90mm 60mm; margin: 0; }
+/* ── Credit footer + About dialog ── */
+.pl-credit { font-size: 12px; color: var(--muted); text-align: center; padding: 4px 16px 16px; }
+.pl-credit button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.pl-about { max-width: 440px; width: calc(100% - 32px); border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px; font-family: var(--font); line-height: 1.6; background: var(--panel); color: var(--text); }
+.pl-about::backdrop { background: rgb(0 0 0 / 0.35); }
+.pl-about h2 { margin: 0 0 4px; font-size: 18px; }
+.pl-about p { margin: 8px 0; font-size: 14px; }
+.pl-about .pl-small { font-size: 12px; color: var(--muted); }
+.pl-about form { text-align: right; margin-top: 12px; }
+
 @media print {
     html, body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
     body > *:not(#print-area) { display: none !important; }
@@ -214,8 +236,41 @@ table.admin select { font-size: .85rem; padding: 3px 4px; }
     </div>
 </div>
 
+<footer class="pl-credit" id="pl-credit">
+    Designed &amp; Developed by ภญ.ธมลวรรณ จันทร์แก้ว · © 2569 ·
+    <button type="button" id="pl-about-open">เกี่ยวกับโปรแกรม</button>
+</footer>
+
+<dialog class="pl-about" id="pl-about" aria-labelledby="pl-about-title">
+    <h2 id="pl-about-title">ฉลากยาตู้ฉุกเฉิน ER</h2>
+    <p class="pl-small">เวอร์ชัน 1.0</p>
+    <p>พัฒนาโดย <strong>ภญ.ธมลวรรณ จันทร์แก้ว</strong><br>
+       ติดต่อ: <a href="mailto:tamonwanchankaew@gmail.com">tamonwanchankaew@gmail.com</a><br>
+       กลุ่มงานเภสัชกรรม โรงพยาบาลสันกำแพง จังหวัดเชียงใหม่</p>
+    <p>ลิขสิทธิ์ © 2569 (2026) สงวนลิขสิทธิ์ ห้ามคัดลอก ดัดแปลง หรือนำไปใช้โดยไม่ได้รับอนุญาตเป็นลายลักษณ์อักษร
+       งานที่พัฒนาต่อต้องระบุว่า "พัฒนาต้นแบบโดย ภญ.ธมลวรรณ จันทร์แก้ว"</p>
+    <p class="pl-small">© 2026 Tamonwan Chankaew. All rights reserved. Use or modification requires written permission.
+       Results must be checked by a qualified professional before use with patients.</p>
+    <form method="dialog"><button type="submit">ปิด</button></form>
+</dialog>
+
 <div id="toast"></div>
 <div id="print-area"></div>
+
+<script>
+/* Credit line for printouts and exported files. Use PL_CREDIT.line in every export. */
+const PL_CREDIT = Object.freeze({
+    program: 'ฉลากยาตู้ฉุกเฉิน ER',
+    version: '1.0',
+    developer: 'ภญ.ธมลวรรณ จันทร์แก้ว (Tamonwan Chankaew)',
+    line: 'ฉลากยาตู้ฉุกเฉิน ER · Designed & Developed by ภญ.ธมลวรรณ จันทร์แก้ว · © 2569 (2026) สงวนลิขสิทธิ์'
+});
+(function () {
+    const dlg = document.getElementById('pl-about');
+    const btn = document.getElementById('pl-about-open');
+    if (btn && dlg && typeof dlg.showModal === 'function') btn.addEventListener('click', () => dlg.showModal());
+})();
+</script>
 
 <!-- fetched fresh each time so an updated list on GitHub shows up without a hard refresh -->
 <script>document.write('<script src="cart-list.js?t=' + Date.now() + '"><\/script>');</script>
@@ -467,13 +522,14 @@ function exportLogCSV() {
     for (const e of log) for (const i of e.items) {
         lines.push([e.time, '"' + i.name.replace(/"/g, '""') + '"', i.n, e.reprint ? 'yes' : ''].join(','));
     }
+    lines.push('', '"' + PL_CREDIT.line + '"');
     download('er-cart-print-log.csv', '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8');
 }
 
 /* ── Modals ──────────────────────────────────────────────────────────── */
 function openModal(id) { $(id).classList.add('open'); }
-function closeModal(el) { el.classList.remove('open'); }
-function anyModalOpen() { return document.querySelector('.modal.open'); }
+function closeModal(el) { if (el.tagName === 'DIALOG') el.close(); else el.classList.remove('open'); }
+function anyModalOpen() { return document.querySelector('.modal.open, dialog[open]'); }
 
 /* ── Admin (PIN is a soft gate against accidental edits, not security) ── */
 const DEFAULT_PIN = '36243';
@@ -556,7 +612,9 @@ function saveSettings() {
 }
 function exportList() {
     const header = '/* รายการยาตู้ฉุกเฉิน ER — ไฟล์นี้คือข้อมูลสำรอง (backup) ของรายการยา\n' +
-                   '   แก้ไขผ่านหน้า "ผู้ดูแล" ในโปรแกรม แล้วกด "ดาวน์โหลด cart-list.js" เพื่ออัปโหลดแทนไฟล์นี้บน GitHub */\n';
+                   '   แก้ไขผ่านหน้า "ผู้ดูแล" ในโปรแกรม แล้วกด "ดาวน์โหลด cart-list.js" เพื่ออัปโหลดแทนไฟล์นี้บน GitHub\n' +
+                   '   ' + PL_CREDIT.line + '\n' +
+                   '   Copyright © 2026 Tamonwan Chankaew. All rights reserved. See LICENSE. */\n';
     const body = JSON.stringify({ updated: list.updated || new Date().toISOString(), drugs: list.drugs }, null, 2);
     download('cart-list.js', header + 'window.CART_LIST_FILE = ' + body + ';\n', 'text/javascript;charset=utf-8');
 }
