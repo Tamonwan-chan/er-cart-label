@@ -106,6 +106,7 @@ table.drugs tr:not(.on) .exp-cell { visibility: hidden; }
 .l-drug { display: flex; justify-content: space-between; gap: 2mm; font-size: calc(10.5pt * var(--lbl-scale)); font-weight: 700; }
 .l-drug .pack { white-space: nowrap; }
 .l-dir { text-align: center; font-size: calc(12pt * var(--lbl-scale)); font-weight: 700; margin-top: 2.5mm; }
+.l-dir.empty { min-height: 3.6em; }   /* no directions: room for the nurse to write them */
 .l-fixed { text-align: center; font-size: calc(9.5pt * var(--lbl-scale)); margin-top: 2.5mm; }
 .l-fixed .w { font-weight: 700; }
 .l-foot { margin-top: auto; display: flex; justify-content: space-between; gap: 2mm; font-size: calc(8pt * var(--lbl-scale)); }
@@ -127,6 +128,7 @@ table.admin th { position: sticky; top: 0; background: var(--panel); text-align:
 table.admin input[type=text] { width: 100%; min-width: 90px; font-size: .85rem; padding: 3px 5px; }
 table.admin input.w-name { min-width: 260px; }
 table.admin input.w-line { min-width: 200px; }
+table.admin textarea.w-dir { min-width: 240px; font: inherit; font-size: .85rem; padding: 3px 5px; resize: vertical; white-space: pre; overflow-x: hidden; }
 table.admin input[type=number] { width: 58px; font-size: .85rem; padding: 3px 5px; }
 table.admin select { font-size: .85rem; padding: 3px 4px; }
 .form-grid { display: grid; grid-template-columns: 220px 1fr; gap: 10px 14px; align-items: center; max-width: 640px; }
@@ -321,6 +323,24 @@ const GROUPS = {
     calamine:   { name: 'Calamine lotion',      sec: 'other',  dir: ['ทาบริเวณที่เป็นเวลาคัน'], fixed: ['ยาใช้ภายนอกห้ามรับประทาน'] },
     enema:      { name: 'ยาสวนทวาร',            sec: 'other',  dir: [`สวนทวารหนักครั้งละ${DOTS}ขวด`, `วันละ${DOTS}ครั้ง`, TIMES], fixed: ['ใช้สวนทวารเท่านั้น ห้ามรับประทาน'] },
 };
+// No group: directions come from the drug's own text (d.direction), or stay blank to write by hand
+const NO_GROUP = { name: 'ไม่ใช้กลุ่ม', dir: [], fixed: [] };
+function groupOf(d) {
+    if (d.group === '') {   // section follows the unit so the drug still lands in the right place
+        const sec = /เม็ด|แคปซูล/.test(d.unit) ? 'solid' : /ซีซี|มล|ml/i.test(d.unit) ? 'liquid' : 'other';
+        return { ...NO_GROUP, sec };
+    }
+    return GROUPS[d.group] || GROUPS.tablet;
+}
+// the drug's own directions win over the group's; one line per line typed
+function dirLines(d) {
+    const own = String(d.direction || '').split('\n').map(l => l.trim()).filter(Boolean);
+    return own.length ? own : groupOf(d).dir;
+}
+function groupLabel(d) {
+    if (d.group !== '') return groupOf(d).name;
+    return d.direction && d.direction.trim() ? 'วิธีใช้ตามที่พิมพ์ไว้' : 'วิธีใช้เขียนเอง';
+}
 const SECTIONS = [['solid', 'ยาเม็ด / แคปซูล'], ['liquid', 'ยาน้ำ'], ['other', 'ยาใช้ภายนอก / ซอง / สวนทวาร']];
 const THAI_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 
@@ -367,7 +387,7 @@ function thaiDate(iso) {   // '2027-11-15' -> '15 พ.ย. 70'
     return `${day} ${THAI_MONTHS[m - 1]} ${String(y + 543).slice(-2)}`;
 }
 // Exp is offered for oral tablets and capsules only
-function canExp(d) { return (GROUPS[d.group] || GROUPS.tablet).sec === 'solid'; }
+function canExp(d) { return groupOf(d).sec === 'solid'; }
 function expChecked(d) { return canExp(d) && (expOn[d.id] ?? !!d.exp); }
 function expFor(d) { return expChecked(d) ? (expDate[d.id] || oneYearFromToday()) : ''; }
 function activeDrugs() { return list.drugs.filter(d => d.active !== false); }
@@ -415,13 +435,13 @@ function applySettings() {
 
 /* ── Label markup ────────────────────────────────────────────────────── */
 function labelHTML(d, stamp, exp = expFor(d)) {
-    const g = GROUPS[d.group] || GROUPS.tablet;
+    const g = groupOf(d), dir = dirLines(d);
     const warns = [...g.fixed, d.warn1, d.warn2].filter(Boolean);
     return `<div class="label">
         <div class="l-name">ชื่อ<span class="blank"></span></div>
         <div class="l-sep"></div>
         <div class="l-drug"><span>${esc(d.name)} ${esc(d.unit)}</span><span class="pack"># ${esc(d.pack)}</span></div>
-        <div class="l-dir">${g.dir.map(line => `<div>${esc(line)}</div>`).join('')}</div>
+        <div class="l-dir${dir.length ? '' : ' empty'}">${dir.map(line => `<div>${esc(line)}</div>`).join('')}</div>
         <div class="l-fixed">${warns.map(w => `<div class="w">${esc(w)}</div>`).join('')}${d.indication ? `<div>${esc(d.indication)}</div>` : ''}</div>
         <div class="l-foot"><span>${esc(settings.dept)}</span>${exp ? `<span><b>Exp ${esc(thaiDate(exp))}</b></span>` : ''}<span>${esc(stamp)}</span></div>
     </div>`;
@@ -435,14 +455,14 @@ function renderRows() {
     const q = $('#search').value.trim().toLowerCase();
     const rows = [];
     for (const [sec, title] of SECTIONS) {
-        const drugs = activeDrugs().filter(d => (GROUPS[d.group] || GROUPS.tablet).sec === sec)
+        const drugs = activeDrugs().filter(d => groupOf(d).sec === sec)
             .filter(d => !q || d.name.toLowerCase().includes(q) || d.id.toLowerCase().includes(q))
             .sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base', numeric: true }));   // A–Z within each section
         if (!drugs.length) continue;
         rows.push(`<tr class="section"><td colspan="4">${esc(title)}</td></tr>`);
         for (const d of drugs) {
             rows.push(`<tr data-id="${esc(d.id)}" class="${qty[d.id] > 0 ? 'on' : ''}">
-                <td><div class="drug-name">${esc(d.name)}</div><div class="drug-sub">${esc((GROUPS[d.group] || GROUPS.tablet).name)}</div></td>
+                <td><div class="drug-name">${esc(d.name)}</div><div class="drug-sub">${esc(groupLabel(d))}</div></td>
                 <td class="num"># ${esc(d.pack)}</td>
                 <td class="num">${canExp(d) ? `<span class="exp-cell">
                     <label title="พิมพ์วันหมดอายุบนฉลาก"><input type="checkbox" data-exp${expChecked(d) ? ' checked' : ''}> Exp</label>
@@ -653,10 +673,14 @@ function openAdmin() {
     openModal('#admin-modal');
 }
 function groupOptions(sel) {
-    return Object.entries(GROUPS).map(([k, g]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(g.name)}</option>`).join('');
+    return `<option value=""${sel === '' ? ' selected' : ''}>— ว่าง —</option>` + Object.entries(GROUPS).map(([k, g]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${esc(g.name)}</option>`).join('');
+}
+// greyed hint in the วิธีใช้ box: what the label prints while the box is empty
+function dirPlaceholder(d) {
+    return d.group === '' ? 'เว้นว่าง = ให้เขียนเองบนฉลาก' : groupOf(d).dir.join('\n');
 }
 function renderAdminTable() {
-    $('#admin-table').innerHTML = `<tr><th>#</th><th>ชื่อยาบนฉลาก</th><th>หน่วย</th><th># บรรจุ</th><th>มีในล้อสูงสุด</th><th>กลุ่มฉลาก</th><th>คำเตือน 1</th><th>คำเตือน 2</th><th>ข้อบ่งใช้</th><th title="ยาเม็ด/แคปซูลที่ติ๊กไว้ จะติ๊ก Exp ให้ก่อนในหน้าหลัก (ผู้ใช้เปลี่ยนเองได้)">ติ๊ก Exp ไว้ก่อน</th><th>ใช้งาน</th><th></th></tr>` +
+    $('#admin-table').innerHTML = `<tr><th>#</th><th>ชื่อยาบนฉลาก</th><th>หน่วย</th><th># บรรจุ</th><th>มีในล้อสูงสุด</th><th>กลุ่มฉลาก</th><th title="พิมพ์ไว้ = ใช้แทนวิธีใช้ของกลุ่มฉลาก (Enter ขึ้นบรรทัดใหม่) · เว้นว่างและกลุ่มฉลากว่าง = ฉลากเว้นที่ให้เขียนเอง">วิธีใช้ (พิมพ์เอง)</th><th>คำเตือน 1</th><th>คำเตือน 2</th><th>ข้อบ่งใช้</th><th title="ยาเม็ด/แคปซูลที่ติ๊กไว้ จะติ๊ก Exp ให้ก่อนในหน้าหลัก (ผู้ใช้เปลี่ยนเองได้)">ติ๊ก Exp ไว้ก่อน</th><th>ใช้งาน</th><th></th></tr>` +
         draft.map((d, i) => `<tr data-i="${i}">
             <td>${i + 1}</td>
             <td><input type="text" class="w-name" data-f="name" value="${esc(d.name)}"></td>
@@ -664,6 +688,7 @@ function renderAdminTable() {
             <td><input type="number" min="0" data-f="pack" value="${esc(d.pack)}"></td>
             <td><input type="number" min="1" data-f="max" value="${esc(d.max ?? '')}"></td>
             <td><select data-f="group">${groupOptions(d.group)}</select></td>
+            <td><textarea class="w-dir" data-f="direction" rows="${Math.max(1, Math.min(3, String(d.direction || '').split('\n').length))}" placeholder="${esc(dirPlaceholder(d))}">${esc(d.direction || '')}</textarea></td>
             <td><input type="text" class="w-line" data-f="warn1" value="${esc(d.warn1)}"></td>
             <td><input type="text" class="w-line" data-f="warn2" value="${esc(d.warn2)}"></td>
             <td><input type="text" class="w-line" data-f="indication" value="${esc(d.indication)}"></td>
@@ -772,6 +797,7 @@ $('#admin-table').addEventListener('input', e => {
     if (e.target.type === 'checkbox') d[f] = e.target.checked;
     else if (e.target.type === 'number') d[f] = Math.max(0, Math.floor(Number(e.target.value) || 0));
     else d[f] = e.target.value;
+    if (f === 'group' || f === 'unit') tr.querySelector('[data-f="direction"]').placeholder = dirPlaceholder(d);
 });
 $('#admin-table').addEventListener('click', e => {
     if (!e.target.matches('[data-del]')) return;
