@@ -229,6 +229,7 @@ table.admin select { font-size: .85rem; padding: 3px 4px; }
         </div>
         <div id="tab-drugs" class="admin-tab">
             <div class="admin-table-wrap"><table class="admin" id="admin-table"></table></div>
+            <datalist id="formulary-list"></datalist>
             <div class="actions">
                 <button id="btn-add-drug">+ เพิ่มยา</button>
                 <span class="spacer" style="flex:1"></span>
@@ -302,6 +303,8 @@ const PL_CREDIT = Object.freeze({
 
 <!-- fetched fresh each time so an updated list on GitHub shows up without a hard refresh -->
 <script>document.write('<script src="cart-list.js?t=' + Date.now() + '"><\/script>');</script>
+<!-- hospital formulary: name suggestions in the admin table (built by tools/formulary-from-xlsx.py) -->
+<script src="formulary.js"></script>
 <script>
 'use strict';
 
@@ -658,8 +661,24 @@ function submitPin() {
 }
 
 let draft = [];
+const newRows = new Set();   // ids added with + เพิ่มยา since the admin opened: only these get unit/group filled in
+
+/* ── Hospital formulary: suggestions only, any name can still be typed ─ */
+const FORMULARY = window.FORMULARY || [];
+// form code in the xlsx -> unit and label group for a new row
+const FORM_FILL = {
+    tab: ['เม็ด', 'tablet'], cap: ['แคปซูล', 'capsule'], sof: ['แคปซูล', 'capsule'],
+    syr: ['ขวด', 'syrup'], sus: ['ขวด', 'syrup'], mix: ['ขวด', 'syrup'], eli: ['ขวด', 'syrup'],
+    pow: ['ซอง', ''], pwd: ['ซอง', ''], prd: ['ซอง', ''], 'ซอง': ['ซอง', ''],
+    cre: ['หลอด', ''], cream: ['หลอด', ''], oint: ['หลอด', ''], oin: ['หลอด', ''], tub: ['หลอด', ''],
+    lot: ['ขวด', ''], sol: ['ขวด', ''], spi: ['ขวด', ''], ene: ['ขวด', ''],
+};
+function fillFormularyList() {
+    $('#formulary-list').innerHTML = FORMULARY.map(f => `<option value="${esc(f.name)}">${esc(f.form)}</option>`).join('');
+}
 function openAdmin() {
     draft = JSON.parse(JSON.stringify(list.drugs));
+    newRows.clear();
     renderAdminTable();
     $('#set-top').value = settings.top;
     $('#set-side').value = settings.side;
@@ -683,7 +702,7 @@ function renderAdminTable() {
     $('#admin-table').innerHTML = `<tr><th>#</th><th>ชื่อยาบนฉลาก</th><th>หน่วย</th><th># บรรจุ</th><th>มีในล้อสูงสุด</th><th>กลุ่มฉลาก</th><th title="พิมพ์ไว้ = ใช้แทนวิธีใช้ของกลุ่มฉลาก (Enter ขึ้นบรรทัดใหม่) · เว้นว่างและกลุ่มฉลากว่าง = ฉลากเว้นที่ให้เขียนเอง">วิธีใช้ (พิมพ์เอง)</th><th>คำเตือน 1</th><th>คำเตือน 2</th><th>ข้อบ่งใช้</th><th title="ยาเม็ด/แคปซูลที่ติ๊กไว้ จะติ๊ก Exp ให้ก่อนในหน้าหลัก (ผู้ใช้เปลี่ยนเองได้)">ติ๊ก Exp ไว้ก่อน</th><th>ใช้งาน</th><th></th></tr>` +
         draft.map((d, i) => `<tr data-i="${i}">
             <td>${i + 1}</td>
-            <td><input type="text" class="w-name" data-f="name" value="${esc(d.name)}"></td>
+            <td><input type="text" class="w-name" data-f="name" list="formulary-list" placeholder="พิมพ์ค้นหา เช่น amlo" value="${esc(d.name)}"></td>
             <td><input type="text" data-f="unit" value="${esc(d.unit)}" style="min-width:60px"></td>
             <td><input type="number" min="0" data-f="pack" value="${esc(d.pack)}"></td>
             <td><input type="number" min="1" data-f="max" value="${esc(d.max ?? '')}"></td>
@@ -797,7 +816,17 @@ $('#admin-table').addEventListener('input', e => {
     if (e.target.type === 'checkbox') d[f] = e.target.checked;
     else if (e.target.type === 'number') d[f] = Math.max(0, Math.floor(Number(e.target.value) || 0));
     else d[f] = e.target.value;
-    if (f === 'group' || f === 'unit') tr.querySelector('[data-f="direction"]').placeholder = dirPlaceholder(d);
+    // a name picked from the hospital list on a new row: fill unit and group to match its form
+    if (f === 'name' && newRows.has(d.id)) {
+        const hit = FORMULARY.find(x => x.name === d.name);
+        const fill = hit && FORM_FILL[hit.form];
+        if (fill) {
+            [d.unit, d.group] = fill;
+            tr.querySelector('[data-f="unit"]').value = d.unit;
+            tr.querySelector('[data-f="group"]').value = d.group;
+        }
+    }
+    if (f === 'group' || f === 'unit' || f === 'name') tr.querySelector('[data-f="direction"]').placeholder = dirPlaceholder(d);
 });
 $('#admin-table').addEventListener('click', e => {
     if (!e.target.matches('[data-del]')) return;
@@ -805,7 +834,9 @@ $('#admin-table').addEventListener('click', e => {
     if (confirm(`ลบ ${draft[i].name || 'แถวนี้'}?`)) { draft.splice(i, 1); renderAdminTable(); }
 });
 $('#btn-add-drug').addEventListener('click', () => {
-    draft.push({ id: 'd' + Date.now(), name: '', unit: 'เม็ด', pack: 10, max: 5, group: 'tablet', warn1: '', warn2: '', indication: '', exp: false, active: true });
+    const id = 'd' + Date.now();
+    draft.push({ id, name: '', unit: 'เม็ด', pack: 10, max: 5, group: 'tablet', warn1: '', warn2: '', indication: '', exp: false, active: true });
+    newRows.add(id);
     renderAdminTable();
     const wrap = document.querySelector('.admin-table-wrap');
     wrap.scrollTop = wrap.scrollHeight;
@@ -860,6 +891,7 @@ $('#previews').addEventListener('click', e => {
 });
 
 loadList();
+fillFormularyList();
 applySettings();
 renderRows();
 renderPreview();
